@@ -1,0 +1,30 @@
+{
+  "name": "po-verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "erp": "tsx src/erp/server.ts",
+    "dev": "npx trigger.dev@4.4.3 dev",
+    "deploy": "npx trigger.dev@4.4.3 deploy",
+    "seed": "tsx scripts/seed.ts",
+    "reset": "tsx scripts/reset-demo.ts",
+    "pdfs": "tsx scripts/generate-pdfs.ts",
+    "send": "tsx scripts/send-scenario.ts",
+    "dry-run": "tsx scripts/dry-run.ts",
+    "test:rules": "tsx scripts/test-rules.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trigger.dev/sdk": "4.4.3",
+    "better-sqlite3": "^11.0.0",
+    "fastify": "^4.28.0",
+    "zod": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.0",
+    "@types/node": "^20.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.0.0"
+  }
+}
