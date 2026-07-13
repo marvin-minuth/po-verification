@@ -182,6 +182,18 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(201).send({ id: created.id });
   });
 
+  // GET /api/confirmations/:id
+  // Used by the processor's 409-continuation path (SPEC §8.4): after a duplicate
+  // create it loads the existing row to decide whether to resume (processed_at
+  // NULL) or skip (already processed). Returns the confirmations row directly.
+  app.get("/api/confirmations/:id", async (req, reply) => {
+    const id = parseId((req.params as { id: string }).id);
+    if (!id) return reply.code(400).send({ error: "invalid_id" });
+    const conf = db.getConfirmation(id);
+    if (!conf) return reply.code(404).send({ error: "not_found" });
+    return conf;
+  });
+
   // PATCH /api/confirmations/:id
   app.patch("/api/confirmations/:id", async (req, reply) => {
     const id = parseId((req.params as { id: string }).id);

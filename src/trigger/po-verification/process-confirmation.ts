@@ -23,16 +23,25 @@ import type {
   Decision,
   EscalationReason,
   FallbackCandidate,
+  VerifyOrderInput,
 } from "../shared/types.js";
-import type { VerificationResult } from "../shared/prompts.js";
+import type {
+  VerificationResult,
+  ExtractionResult,
+  FallbackMatchResult,
+} from "../shared/prompts.js";
 
 // Notification mails are sent FROM the shared mailbox (the PO-Verify system's
-// own address) TO purchasing. Assumption — no dedicated sender env in SPEC §2.
+// own address) TO purchasing by default. NOTIFY_SENDER_USER_ID optionally
+// overrides the sender (e.g. a licensed user mailbox) — see .env.example.
 function purchasing(): string {
   return getEnv("PURCHASING_EMAIL");
 }
 function systemMailbox(): string {
   return getEnv("PO_MAILBOX");
+}
+function notifySender(): string {
+  return process.env.NOTIFY_SENDER_USER_ID || getEnv("PO_MAILBOX");
 }
 function erpBaseUrl(): string {
   return getEnv("ERP_BASE_URL").replace(/\/+$/, "");
@@ -50,11 +59,31 @@ export type CoreInput =
         pdfBase64: string;
         fromAddress: string;
         subject: string;
+        // Optional stable idempotency anchor. When omitted a unique id is
+        // generated per run. The offline sim sets a fixed value to exercise the
+        // 409-duplicate/continuation path (SPEC §8.4).
+        graphMessageId?: string;
       };
     };
 
+// Minimal Claude surface used by the core. Production leaves this unset and the
+// real shared/claude module is used; the offline simulation harness injects
+// deterministic fakes (no live Anthropic call). Signatures mirror shared/claude.
+export interface ClaudeImpl {
+  extract(pdfBase64: string): Promise<ExtractionResult>;
+  fallbackMatch(
+    extraction: ExtractionResult,
+    openOrders: FallbackCandidate[]
+  ): Promise<FallbackMatchResult>;
+  verify(
+    pdfBase64: string,
+    order: VerifyOrderInput
+  ): Promise<VerificationResult>;
+}
+
 export interface CoreOptions {
   sendMails: boolean;
+  claude?: ClaudeImpl;
 }
 
 export interface CoreResult {
@@ -82,7 +111,7 @@ function netTotal(items: OrderItem[]): number {
 
 function buildMatchResults(v: VerificationResult): MatchResultInput[] {
   const results: MatchResultInput[] = v.line_verdicts.map((lv) => ({
-    line_no: lv.erp_line_no,
+    erpLineNo: lv.erp_line_no,
     verdict: lv.verdict,
     confidence: lv.confidence,
     reasoning: lv.reasoning,
@@ -91,7 +120,7 @@ function buildMatchResults(v: VerificationResult): MatchResultInput[] {
   }));
   for (const e of v.extra_confirmation_lines) {
     results.push({
-      line_no: null,
+      erpLineNo: null,
       verdict: "extra_in_confirmation",
       confidence: "medium",
       reasoning: e.note,
@@ -122,6 +151,7 @@ export async function processConfirmationCore(
 ): Promise<CoreResult> {
   const isDry = "dryRun" in input;
   const erp = createErpClient();
+  const ai: ClaudeImpl = opts.claude ?? claude;
   const mailbox = systemMailbox();
 
   // ── Step 1: obtain PDF + mail metadata ─────────────────────────────────────
@@ -138,7 +168,9 @@ export async function processConfirmationCore(
     fromAddress = input.dryRun.fromAddress;
     subject = input.dryRun.subject;
     receivedAt = now();
-    graphMessageId = `dryrun-${input.dryRun.scenarioId}-${Date.now()}`;
+    graphMessageId =
+      input.dryRun.graphMessageId ??
+      `dryrun-${input.dryRun.scenarioId}-${Date.now()}`;
   } else {
     console.log(`Step 1: fetching PDF + metadata for message ${input.messageId}`);
     const pdf = await getPdfAttachment(mailbox, input.messageId);
@@ -192,7 +224,7 @@ export async function processConfirmationCore(
 
   // ── Step 3: extract (Call 1) ───────────────────────────────────────────────
   console.log("Step 3: extracting document (Claude call 1)");
-  const extraction = await claude.extract(pdfBase64);
+  const extraction = await ai.extract(pdfBase64);
   console.log(
     `  document_type=${extraction.document_type} po_number=${extraction.po_number}`
   );
@@ -248,7 +280,7 @@ export async function processConfirmationCore(
         description: i.description,
       })),
     }));
-    const fb = await claude.fallbackMatch(extraction, candidates);
+    const fb = await ai.fallbackMatch(extraction, candidates);
     console.log(
       `  fallback matched_po_number=${fb.matched_po_number} confidence=${fb.confidence}`
     );
@@ -303,7 +335,7 @@ export async function processConfirmationCore(
     extractedPoNumber: extraction.po_number,
     matchMethod: matchMethod!,
   });
-  const verification = await claude.verify(pdfBase64, {
+  const verification = await ai.verify(pdfBase64, {
     po_number: orderDetail.order.po_number,
     supplier_name: orderDetail.order.supplier_name,
     currency: orderDetail.order.currency,
@@ -480,7 +512,7 @@ async function sendConfirmMail(
   const footer = `<p style="margin:18px 0 0;font-size:12px;color:#7b8794;">Verified automatically by PO-Verify · <a href="${link}" style="color:${TEAL};">Open order in ERP</a></p>`;
 
   await sendEmail({
-    fromUserId: systemMailbox(),
+    fromUserId: notifySender(),
     to: purchasing(),
     subject,
     bodyHtml: shell(
@@ -527,7 +559,7 @@ async function sendEscalationMail(
   const link = `${erpBaseUrl()}/review/${reviewId}`;
 
   await sendEmail({
-    fromUserId: systemMailbox(),
+    fromUserId: notifySender(),
     to: purchasing(),
     subject,
     bodyHtml: shell(
@@ -557,7 +589,7 @@ async function sendUnmatchedMail(
   }</p>`;
 
   await sendEmail({
-    fromUserId: systemMailbox(),
+    fromUserId: notifySender(),
     to: purchasing(),
     subject,
     bodyHtml: shell(

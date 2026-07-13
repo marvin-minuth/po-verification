@@ -531,6 +531,10 @@ export function updateConfirmation(id: number, patch: ConfirmationPatch): void {
  * Bulk-insert match results for a confirmation. order_item_id is resolved via
  * the confirmation's po_id + the input erpLineNo. Extra lines (erpLineNo null)
  * get order_item_id NULL.
+ *
+ * Idempotent: existing rows for this confirmation are deleted first, so a
+ * Trigger.dev retry or a 409-continuation re-run (SPEC §8.4) never accumulates
+ * duplicate verdicts.
  */
 export function saveResults(confirmationId: number, results: MatchResultInput[]): void {
   const conf = getConfirmation(confirmationId);
@@ -541,12 +545,16 @@ export function saveResults(confirmationId: number, results: MatchResultInput[])
     for (const item of getItems(poId)) lineToItemId.set(item.line_no, item.id);
   }
 
+  const del = getDb().prepare(
+    `DELETE FROM match_results WHERE confirmation_id = ?`,
+  );
   const insert = getDb().prepare(
     `INSERT INTO match_results
        (confirmation_id, order_item_id, verdict, confidence, reasoning, evidence, calculation)
      VALUES (@confirmation_id, @order_item_id, @verdict, @confidence, @reasoning, @evidence, @calculation)`,
   );
   const tx = getDb().transaction((rows: MatchResultInput[]) => {
+    del.run(confirmationId);
     for (const r of rows) {
       const orderItemId =
         r.erpLineNo != null ? (lineToItemId.get(r.erpLineNo) ?? null) : null;

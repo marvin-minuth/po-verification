@@ -110,10 +110,12 @@ export type MatchResultVerdict =
   | "extra_in_confirmation";
 
 // One row for POST /api/confirmations/:id/results.
-// The server resolves order_item_id via (po_id + line_no); line_no === null marks
-// an extra confirmation line (order_item_id NULL).
+// The server resolves order_item_id via (po_id + erpLineNo); erpLineNo === null
+// marks an extra confirmation line (order_item_id NULL).
+// NOTE: the field is `erpLineNo` to match the server Zod contract in
+// src/erp/routes/api.ts (resultsBody). Do not rename to line_no.
 export interface MatchResultInput {
-  line_no: number | null;
+  erpLineNo: number | null;
   verdict: MatchResultVerdict;
   confidence: "high" | "medium" | "low";
   reasoning: string;
