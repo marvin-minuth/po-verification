@@ -1,0 +1,43 @@
+{
+  "id": "S3",
+  "template": "supplier-a",
+  "erp": {
+    "po_number": "PO-2026-0143",
+    "supplier_name": "Baltic Pine Mills OÜ",
+    "supplier_email": "orders@balticpinemills.example",
+    "order_date": "2026-07-08",
+    "items": [
+      { "line_no": 1, "sku": "LAR-DCK-28", "description": "Larch decking board, smooth", "dimensions": "28x145x2400 mm", "quantity": 12, "unit": "pcs", "unit_price": 19.80 },
+      { "line_no": 2, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 8, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 3, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 5, "unit": "pcs", "unit_price": 48.50 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "AB-2026-77812",
+    "date": "2026-07-10",
+    "customer_po": "PO-2026-0143",
+    "lines": [
+      { "description": "Siberian larch decking 28x145 mm, smooth — 28.8 lm total", "quantity": 28.8, "unit": "lm", "unit_price": 8.25, "line_total": 237.60 },
+      { "description": "KVH spruce 60x120x5000, strength graded", "quantity": 8, "unit": "pcs", "unit_price": 21.90, "line_total": 175.20 },
+      { "description": "European Oak Plank 25 x 150 x 3000 mm, grade A/B, kiln dried", "quantity": 5, "unit": "pcs", "unit_price": 48.50, "line_total": 242.50 }
+    ],
+    "net_total": 655.30
+  },
+  "mail": {
+    "subject": "Order confirmation AB-2026-77812 — your order PO-2026-0143",
+    "body": "Dear customer, please find attached our order confirmation. Kind regards, Baltic Pine Mills OÜ"
+  },
+  "expected": {
+    "overall": "auto_confirmed",
+    "review_reason": null,
+    "delta": "Aggregate line: ERP 12 pcs LAR-DCK-28 (2.4 m each) becomes one PDF line '28.8 lm total' at 8.25 EUR/lm — value-identical (12 x 19.80 = 28.8 x 8.25 = 237.60). This is the wow-moment scenario (quantity aggregation + unit conversion).",
+    "line_verdicts": {
+      "1": "match_with_notes (calculation: 12 pcs x 2.4 m = 28.8 lm; 12 x 19.80 EUR = 28.8 x 8.25 EUR = 237.60 EUR)",
+      "2": "match|match_with_notes",
+      "3": "match|match_with_notes"
+    },
+    "notes": [
+      "DEVIATION FROM SPEC DRAFT NUMBERS: the spec's illustrative unit_price of 19.75 EUR/pc for LAR-DCK-28 combined with 28.8 lm would force an uneven lm price (12 x 19.75 = 237.00; 237.00 / 28.8 = 8.229166... EUR/lm — not a price a real supplier would quote, and it would also read as a false price mismatch since 28.8 x 8.229166 rounds oddly). This scenario therefore uses 19.80 EUR/pc for LAR-DCK-28 instead of the catalog default 19.75 EUR/pc, so the lm-equivalent price comes out even at 8.25 EUR/lm: 12 x 19.80 = 237.60 = 28.8 x 8.25. The catalog default 19.75 remains valid for LAR-DCK-28 in S1/S4/S5/S6/S7 — only this PO (PO-2026-0143) negotiated 19.80/pc."
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "S2",
+  "template": "supplier-b",
+  "erp": {
+    "po_number": "PO-2026-0142",
+    "supplier_name": "Nordic Timber AB",
+    "supplier_email": "orders@nordictimber.example",
+    "order_date": "2026-07-02",
+    "items": [
+      { "line_no": 1, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 18, "unit": "pcs", "unit_price": 48.50 },
+      { "line_no": 2, "sku": "BIR-PLY-15", "description": "Birch plywood BB/BB 15mm 1500x3000", "dimensions": null, "quantity": 12, "unit": "pcs", "unit_price": 67.80 },
+      { "line_no": 3, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 10, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 4, "sku": "OSB3-18", "description": "OSB/3 board (formerly \"OSB Verlegeplatte\")", "dimensions": "18x1250x2500 mm", "quantity": 20, "unit": "pcs", "unit_price": 24.10 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "NT-2026-4410",
+    "date": "2026-07-04",
+    "customer_po": "PO-2026-0142",
+    "lines": [
+      { "description": "Quercus (oak) board, 25×150×3000mm, A/B visual grade, kiln-dried timber", "quantity": 18, "unit": "pcs", "unit_price": 48.50, "line_total": 873.00 },
+      { "description": "Plywood birch-birch face/back, thickness 15mm, panel size 1500×3000mm", "quantity": 12, "unit": "pcs", "unit_price": 67.80, "line_total": 813.60 },
+      { "description": "Glulam-grade structural spruce beam 60×120×5000", "quantity": 10, "unit": "pcs", "unit_price": 21.90, "line_total": 219.00 },
+      { "description": "Oriented strand board type 3, 18mm, 1250×2500 sheet", "quantity": 20, "unit": "pcs", "unit_price": 24.10, "line_total": 482.00 }
+    ],
+    "net_total": 2387.60
+  },
+  "mail": {
+    "subject": "Order confirmation NT-2026-4410 — your order PO-2026-0142",
+    "body": "Dear customer, thank you for your order. Please find the confirmation attached. Best regards, Nordic Timber AB"
+  },
+  "expected": {
+    "overall": "auto_confirmed",
+    "review_reason": null,
+    "delta": "None — identical quantities/prices/totals. Descriptions are strongly reworded in Nordic Timber's catalog language; dimensions for OAK-PLK-25 and BIR-PLY-15 (NULL in ERP) appear only inside the confirmation text.",
+    "line_verdicts": {
+      "1": "match_with_notes (dimensions only in confirmation text, ERP dimensions field is NULL)",
+      "2": "match_with_notes (dimensions only in confirmation text, ERP dimensions field is NULL)",
+      "3": "match_with_notes (heavily reworded description)",
+      "4": "match_with_notes (heavily reworded description)"
+    },
+    "notes": []
+  }
+}

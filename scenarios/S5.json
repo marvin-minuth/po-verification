@@ -1,0 +1,43 @@
+{
+  "id": "S5",
+  "template": "supplier-a",
+  "erp": {
+    "po_number": "PO-2026-0145",
+    "supplier_name": "Baltic Pine Mills OÜ",
+    "supplier_email": "orders@balticpinemills.example",
+    "order_date": "2026-07-04",
+    "items": [
+      { "line_no": 1, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 10, "unit": "pcs", "unit_price": 48.50 },
+      { "line_no": 2, "sku": "LAR-DCK-28", "description": "Larch decking board, smooth", "dimensions": "28x145x2400 mm", "quantity": 20, "unit": "pcs", "unit_price": 19.75 },
+      { "line_no": 3, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 6, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 4, "sku": "OSB3-18", "description": "OSB/3 board (formerly \"OSB Verlegeplatte\")", "dimensions": "18x1250x2500 mm", "quantity": 8, "unit": "pcs", "unit_price": 24.10 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "AB-2026-71220",
+    "date": "2026-07-07",
+    "customer_po": "PO-2026-0145",
+    "lines": [
+      { "description": "European Oak Plank 25 x 150 x 3000 mm, grade A/B, kiln dried", "quantity": 10, "unit": "pcs", "unit_price": 48.50, "line_total": 485.00 },
+      { "description": "Siberian larch decking, 28x145x2400 mm, smooth finish", "quantity": 20, "unit": "pcs", "unit_price": 19.75, "line_total": 395.00 },
+      { "description": "OSB/3 flooring board, 18x1250x2500 mm", "quantity": 8, "unit": "pcs", "unit_price": 24.10, "line_total": 192.80 }
+    ],
+    "net_total": 1072.80
+  },
+  "mail": {
+    "subject": "Order confirmation AB-2026-71220 — your order PO-2026-0145",
+    "body": "Dear customer, please find attached our order confirmation. Kind regards, Baltic Pine Mills OÜ"
+  },
+  "expected": {
+    "overall": "escalated",
+    "review_reason": "missing_line",
+    "delta": "ERP line 3 (SPR-KVH-60, 6 pcs) does not appear on the confirmation at all, not even aggregated into another line. Remaining lines identical.",
+    "line_verdicts": {
+      "1": "match|match_with_notes",
+      "2": "match|match_with_notes",
+      "3": "missing_in_confirmation",
+      "4": "match|match_with_notes"
+    },
+    "notes": []
+  }
+}

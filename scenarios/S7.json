@@ -1,0 +1,40 @@
+{
+  "id": "S7",
+  "template": "supplier-a",
+  "erp": {
+    "po_number": "PO-2026-0147",
+    "supplier_name": "Baltic Pine Mills OÜ",
+    "supplier_email": "orders@balticpinemills.example",
+    "order_date": "2026-07-06",
+    "items": [
+      { "line_no": 1, "sku": "OSB3-18", "description": "OSB/3 board (formerly \"OSB Verlegeplatte\")", "dimensions": "18x1250x2500 mm", "quantity": 15, "unit": "pcs", "unit_price": 24.10 },
+      { "line_no": 2, "sku": "BIR-PLY-15", "description": "Birch plywood BB/BB 15mm 1500x3000", "dimensions": null, "quantity": 5, "unit": "pcs", "unit_price": 67.80 },
+      { "line_no": 3, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 8, "unit": "pcs", "unit_price": 48.50 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "AB-2026-73390",
+    "date": "2026-07-09",
+    "customer_po": "PO-2026-9999",
+    "lines": [
+      { "description": "KVH spruce 60x120x5000, strength graded", "quantity": 9, "unit": "pcs", "unit_price": 21.90, "line_total": 197.10 },
+      { "description": "Siberian larch decking, 28x145x2400 mm, smooth finish", "quantity": 7, "unit": "pcs", "unit_price": 19.75, "line_total": 138.25 },
+      { "description": "OSB/3 flooring board, 18x1250x2500 mm", "quantity": 6, "unit": "pcs", "unit_price": 24.10, "line_total": 144.60 }
+    ],
+    "net_total": 479.95
+  },
+  "mail": {
+    "subject": "Order confirmation AB-2026-73390 — your order PO-2026-9999",
+    "body": "Dear customer, please find attached our order confirmation. Kind regards, Baltic Pine Mills OÜ"
+  },
+  "expected": {
+    "overall": "unmatched",
+    "review_reason": "unmatched_po",
+    "delta": "Confirmation references PO-2026-9999, which does not exist in the ERP. Products (SPR-KVH-60, LAR-DCK-28, OSB3-18) and quantities (9/7/6) are deliberately generic and do not exactly match the corresponding line on any single open PO, so the LLM fallback match must also fail (return null / low confidence).",
+    "line_verdicts": {},
+    "notes": [
+      "PO-2026-0147 stays in status 'awaiting_confirmation' — its own confirmation never arrives in this scenario.",
+      "Cross-check against other scenarios for the same SKUs: SPR-KVH-60 quantities used elsewhere are 15 (S1), 10 (S2), 8 (S3), 12 ERP/10 PDF (S4), 12 (S6) — 9 matches none. LAR-DCK-28 quantities used elsewhere are 10 (S1), 15 (S4), 20 (S5), 8 (S6), aggregated to 28.8 lm (S3) — 7 matches none. OSB3-18 quantities used elsewhere are 25 (S1), 20 (S2), 10 (S4), 8 (S5), 15 (S7's own ERP block) — 6 matches none."
+    ]
+  }
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Order Confirmation — Nordic Timber AB</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #202226;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 40px;
+  }
+  .brand {
+    font-size: 20pt;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+  .brand small {
+    display: block;
+    font-size: 9pt;
+    font-weight: 400;
+    color: #6b6f76;
+    margin-top: 6px;
+    letter-spacing: 0;
+  }
+  .company-details {
+    text-align: right;
+    font-size: 9pt;
+    color: #6b6f76;
+  }
+  h1 {
+    font-size: 22pt;
+    font-weight: 300;
+    margin: 0 0 24px 0;
+    color: #14252e;
+  }
+  .meta-grid {
+    display: flex;
+    gap: 48px;
+    margin-bottom: 30px;
+  }
+  .meta-grid div.k {
+    color: #6b6f76;
+    text-transform: uppercase;
+    font-size: 7.5pt;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .meta-grid div.v { font-size: 11pt; }
+  table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+  table.items th {
+    text-align: left;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #6b6f76;
+    padding: 8px 10px;
+    border-bottom: 1.5px solid #202226;
+    font-weight: 600;
+  }
+  table.items td {
+    padding: 10px;
+    font-size: 10pt;
+    border-bottom: 1px solid #e2e4e8;
+  }
+  table.items td.qty, table.items th.qty { text-align: center; }
+  table.items td.price, table.items th.price,
+  table.items td.total, table.items th.total { text-align: right; font-variant-numeric: tabular-nums; }
+  .totals {
+    width: 48%;
+    margin-left: auto;
+  }
+  .totals .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 10pt;
+  }
+  .totals .row.grand {
+    border-top: 1.5px solid #202226;
+    font-weight: 600;
+    font-size: 11pt;
+    margin-top: 4px;
+    padding-top: 10px;
+  }
+  .footer {
+    margin-top: 50px;
+    font-size: 8pt;
+    color: #9198a1;
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">Nordic Timber AB
+      <small>orders@nordictimber.example &middot; +46 63 123 45 60</small>
+    </div>
+    <div class="company-details">
+      Industrivägen 12<br>
+      831 34 Östersund, Sweden<br>
+      Org. No. 556234-9981
+    </div>
+  </div>
+
+  <h1>Order Confirmation</h1>
+
+  <div class="meta-grid">
+    <div><div class="k">Confirmation No</div><div class="v">{{confirmation_no}}</div></div>
+    <div><div class="k">Date</div><div class="v">{{date}}</div></div>
+    <!-- CUSTOMER_PO_START -->
+    <div><div class="k">Your Order</div><div class="v">{{customer_po}}</div></div>
+    <!-- CUSTOMER_PO_END -->
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th style="width:8%">Pos</th>
+        <th>Description</th>
+        <th class="qty" style="width:8%">Qty</th>
+        <th style="width:8%">Unit</th>
+        <th class="price" style="width:17%">Unit price (EUR)</th>
+        <th class="total" style="width:17%">Total (EUR)</th>
+      </tr>
+    </thead>
+    <tbody>
+<!-- LINES -->
+    </tbody>
+  </table>
+
+  <div class="totals">
+    <div class="row"><span>Net total</span><span>{{net_total}}</span></div>
+    <div class="row"><span>VAT 19%</span><span>{{vat_amount}}</span></div>
+    <div class="row grand"><span>Total incl. VAT</span><span>{{gross_total}}</span></div>
+  </div>
+
+  <div class="footer">
+    Nordic Timber AB &middot; Sweden &middot; This confirmation is issued electronically and valid without signature.
+  </div>
+</body>
+</html>

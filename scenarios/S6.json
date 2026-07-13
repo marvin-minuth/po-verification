@@ -1,0 +1,46 @@
+{
+  "id": "S6",
+  "template": "supplier-b",
+  "erp": {
+    "po_number": "PO-2026-0146",
+    "supplier_name": "Nordic Timber AB",
+    "supplier_email": "orders@nordictimber.example",
+    "order_date": "2026-07-05",
+    "items": [
+      { "line_no": 1, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 10, "unit": "pcs", "unit_price": 48.50 },
+      { "line_no": 2, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 12, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 3, "sku": "LAR-DCK-28", "description": "Larch decking board, smooth", "dimensions": "28x145x2400 mm", "quantity": 8, "unit": "pcs", "unit_price": 19.75 },
+      { "line_no": 4, "sku": "BIR-PLY-15", "description": "Birch plywood BB/BB 15mm 1500x3000", "dimensions": null, "quantity": 3, "unit": "pcs", "unit_price": 67.80 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "NT-2026-4460",
+    "date": "2026-07-08",
+    "customer_po": "PO-2026-0146",
+    "lines": [
+      { "description": "Quercus (oak) board, 25×150×3000mm, A/B visual grade, kiln-dried timber", "quantity": 10, "unit": "pcs", "unit_price": 52.40, "line_total": 524.00 },
+      { "description": "Glulam-grade structural spruce beam 60×120×5000", "quantity": 12, "unit": "pcs", "unit_price": 21.90, "line_total": 262.80 },
+      { "description": "Siberian larch decking board 28×145×2400mm", "quantity": 8, "unit": "pcs", "unit_price": 19.75, "line_total": 158.00 },
+      { "description": "Plywood birch-birch face/back, thickness 15mm, panel size 1500×3000mm", "quantity": 3, "unit": "pcs", "unit_price": 67.80, "line_total": 203.40 }
+    ],
+    "net_total": 1148.20
+  },
+  "mail": {
+    "subject": "Order confirmation NT-2026-4460 — your order PO-2026-0146",
+    "body": "Dear customer, thank you for your order. Please find the confirmation attached. Best regards, Nordic Timber AB"
+  },
+  "expected": {
+    "overall": "escalated",
+    "review_reason": "line_mismatch",
+    "delta": "Line 1 (OAK-PLK-25): confirmation unit price 52.40 EUR vs ERP 48.50 EUR (+8%). All quantities identical.",
+    "line_verdicts": {
+      "1": "mismatch (confirmation unit price 52.40 EUR vs ERP 48.50 EUR)",
+      "2": "match|match_with_notes",
+      "3": "match|match_with_notes",
+      "4": "match|match_with_notes"
+    },
+    "notes": [
+      "Net total also deviates: PDF 1148.20 vs ERP 1109.20 (+3.5%), which would independently trigger price_deviation — rules.ts priority order resolves this as line_mismatch first (SPEC §8.5), matching the matrix's 'line_mismatch/price_deviation' entry."
+    ]
+  }
+}

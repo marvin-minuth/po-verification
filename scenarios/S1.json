@@ -1,0 +1,44 @@
+{
+  "id": "S1",
+  "template": "supplier-a",
+  "erp": {
+    "po_number": "PO-2026-0141",
+    "supplier_name": "Baltic Pine Mills OÜ",
+    "supplier_email": "orders@balticpinemills.example",
+    "order_date": "2026-07-01",
+    "items": [
+      { "line_no": 1, "sku": "OAK-PLK-25", "description": "Oak plank grade AB - 25x150, L=3000 (old art. E-4471)", "dimensions": null, "quantity": 20, "unit": "pcs", "unit_price": 48.50 },
+      { "line_no": 2, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 15, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 3, "sku": "LAR-DCK-28", "description": "Larch decking board, smooth", "dimensions": "28x145x2400 mm", "quantity": 10, "unit": "pcs", "unit_price": 19.75 },
+      { "line_no": 4, "sku": "OSB3-18", "description": "OSB/3 board (formerly \"OSB Verlegeplatte\")", "dimensions": "18x1250x2500 mm", "quantity": 25, "unit": "pcs", "unit_price": 24.10 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "AB-2026-70103",
+    "date": "2026-07-03",
+    "customer_po": "PO-2026-0141",
+    "lines": [
+      { "description": "European Oak Plank 25 x 150 x 3000 mm, grade A/B, kiln dried", "quantity": 20, "unit": "pcs", "unit_price": 48.50, "line_total": 970.00 },
+      { "description": "KVH spruce 60x120x5000, strength graded", "quantity": 15, "unit": "pcs", "unit_price": 21.90, "line_total": 328.50 },
+      { "description": "Siberian larch decking, 28x145x2400 mm, smooth finish", "quantity": 10, "unit": "pcs", "unit_price": 19.75, "line_total": 197.50 },
+      { "description": "OSB/3 flooring board, 18x1250x2500 mm", "quantity": 25, "unit": "pcs", "unit_price": 24.10, "line_total": 602.50 }
+    ],
+    "net_total": 2098.50
+  },
+  "mail": {
+    "subject": "Order confirmation AB-2026-70103 — your order PO-2026-0141",
+    "body": "Dear customer, please find attached our order confirmation. Kind regards, Baltic Pine Mills OÜ"
+  },
+  "expected": {
+    "overall": "auto_confirmed",
+    "review_reason": null,
+    "delta": "None — identical quantities, unit prices and totals. Only the supplier's own catalog wording differs from the ERP description text.",
+    "line_verdicts": {
+      "1": "match_with_notes (reworded description; ERP dimensions field is NULL, dimensions restated in confirmation text)",
+      "2": "match|match_with_notes",
+      "3": "match|match_with_notes",
+      "4": "match|match_with_notes"
+    },
+    "notes": []
+  }
+}

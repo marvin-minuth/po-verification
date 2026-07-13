@@ -1,0 +1,46 @@
+{
+  "id": "S4",
+  "template": "supplier-b",
+  "erp": {
+    "po_number": "PO-2026-0144",
+    "supplier_name": "Nordic Timber AB",
+    "supplier_email": "orders@nordictimber.example",
+    "order_date": "2026-07-03",
+    "items": [
+      { "line_no": 1, "sku": "SPR-KVH-60", "description": "KVH structural timber spruce NSi", "dimensions": "60x120x5000 mm", "quantity": 12, "unit": "pcs", "unit_price": 21.90 },
+      { "line_no": 2, "sku": "LAR-DCK-28", "description": "Larch decking board, smooth", "dimensions": "28x145x2400 mm", "quantity": 15, "unit": "pcs", "unit_price": 19.75 },
+      { "line_no": 3, "sku": "OSB3-18", "description": "OSB/3 board (formerly \"OSB Verlegeplatte\")", "dimensions": "18x1250x2500 mm", "quantity": 10, "unit": "pcs", "unit_price": 24.10 },
+      { "line_no": 4, "sku": "BIR-PLY-15", "description": "Birch plywood BB/BB 15mm 1500x3000", "dimensions": null, "quantity": 4, "unit": "pcs", "unit_price": 67.80 }
+    ]
+  },
+  "pdf": {
+    "confirmation_no": "NT-2026-4433",
+    "date": "2026-07-06",
+    "customer_po": "PO-2026-0144",
+    "lines": [
+      { "description": "Glulam-grade structural spruce beam 60×120×5000", "quantity": 10, "unit": "pcs", "unit_price": 21.90, "line_total": 219.00 },
+      { "description": "Siberian larch decking board 28×145×2400mm", "quantity": 15, "unit": "pcs", "unit_price": 19.75, "line_total": 296.25 },
+      { "description": "Oriented strand board type 3, 18mm, 1250×2500 sheet", "quantity": 10, "unit": "pcs", "unit_price": 24.10, "line_total": 241.00 },
+      { "description": "Plywood birch-birch face/back, thickness 15mm, panel size 1500×3000mm", "quantity": 4, "unit": "pcs", "unit_price": 67.80, "line_total": 271.20 }
+    ],
+    "net_total": 1027.45
+  },
+  "mail": {
+    "subject": "Order confirmation NT-2026-4433 — your order PO-2026-0144",
+    "body": "Dear customer, thank you for your order. Please find the confirmation attached. Best regards, Nordic Timber AB"
+  },
+  "expected": {
+    "overall": "escalated",
+    "review_reason": "line_mismatch",
+    "delta": "Line 1 (SPR-KVH-60): confirmation states 10 pcs, PO ordered 12 pcs. All other lines identical (wording aside).",
+    "line_verdicts": {
+      "1": "mismatch (confirmation: 10 pcs, ERP: 12 pcs)",
+      "2": "match|match_with_notes",
+      "3": "match|match_with_notes",
+      "4": "match|match_with_notes"
+    },
+    "notes": [
+      "Net total also deviates: PDF 1027.45 vs ERP 1071.25 (-4.1%), which would independently trigger price_deviation — rules.ts priority order resolves this as line_mismatch first (SPEC §8.5)."
+    ]
+  }
+}

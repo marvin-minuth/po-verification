@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Order Confirmation — Baltic Pine Mills OÜ</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    color: #1a1a1a;
+    font-size: 11pt;
+    line-height: 1.4;
+    margin: 0;
+  }
+  .letterhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #1a1a1a;
+    padding-bottom: 10px;
+    margin-bottom: 22px;
+  }
+  .company-name {
+    font-size: 16pt;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+  }
+  .company-details {
+    font-size: 9pt;
+    margin-top: 4px;
+    color: #333;
+  }
+  .doc-title {
+    text-align: right;
+  }
+  .doc-title h1 {
+    font-size: 14pt;
+    letter-spacing: 1px;
+    margin: 0 0 6px 0;
+    text-decoration: underline;
+  }
+  .doc-meta {
+    font-size: 9.5pt;
+  }
+  .doc-meta div { margin-bottom: 2px; }
+  .ref-line {
+    font-size: 10pt;
+    margin-bottom: 18px;
+    padding: 6px 0;
+    border-top: 1px solid #ccc;
+    border-bottom: 1px solid #ccc;
+  }
+  table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+  }
+  table.items th, table.items td {
+    border: 1px solid #444;
+    padding: 6px 8px;
+    font-size: 9.5pt;
+  }
+  table.items th {
+    background: #eaeaea;
+    text-align: left;
+    font-weight: bold;
+  }
+  table.items td.pos, table.items td.qty { text-align: center; }
+  table.items td.price, table.items td.total { text-align: right; font-variant-numeric: tabular-nums; }
+  table.totals {
+    width: 45%;
+    margin-left: auto;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+  }
+  table.totals td {
+    padding: 4px 8px;
+    font-size: 10pt;
+  }
+  table.totals td.label { text-align: left; }
+  table.totals td.value { text-align: right; font-variant-numeric: tabular-nums; }
+  table.totals tr.grand td { border-top: 2px solid #1a1a1a; font-weight: bold; }
+  .footer {
+    font-size: 8pt;
+    color: #555;
+    border-top: 1px solid #ccc;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="letterhead">
+    <div>
+      <div class="company-name">Baltic Pine Mills OÜ</div>
+      <div class="company-details">
+        Tehase tee 4, 74114 Maardu, Estonia<br>
+        Reg. No. EE101784562 &middot; VAT EE101784562<br>
+        orders@balticpinemills.example &middot; +372 6 512 340
+      </div>
+    </div>
+    <div class="doc-title">
+      <h1>Order Confirmation</h1>
+      <div class="doc-meta">
+        <div>Confirmation No: {{confirmation_no}}</div>
+        <div>Date: {{date}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMER_PO_START -->
+  <div class="ref-line">Your order: {{customer_po}}</div>
+  <!-- CUSTOMER_PO_END -->
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th style="width:6%">Pos</th>
+        <th>Description</th>
+        <th style="width:8%">Qty</th>
+        <th style="width:8%">Unit</th>
+        <th style="width:15%">Unit price (EUR)</th>
+        <th style="width:15%">Total (EUR)</th>
+      </tr>
+    </thead>
+    <tbody>
+<!-- LINES -->
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td class="label">Net total (EUR)</td><td class="value">{{net_total}}</td></tr>
+    <tr><td class="label">VAT 19% (EUR)</td><td class="value">{{vat_amount}}</td></tr>
+    <tr class="grand"><td class="label">Total incl. VAT (EUR)</td><td class="value">{{gross_total}}</td></tr>
+  </table>
+
+  <div class="footer">
+    Baltic Pine Mills OÜ &middot; Registered in Estonia, Commercial Register No. 11784562 &middot; Goods remain our property until paid in full.
+  </div>
+</body>
+</html>
