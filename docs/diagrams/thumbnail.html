@@ -28,11 +28,25 @@ body{
 .mono{font-family:"IBM Plex Mono",Consolas,monospace}
 
 /* ===== header ===== */
-.eyebrow{position:absolute;left:0;right:0;top:86px;text-align:center;color:var(--teal);
+.eyebrow{position:absolute;left:0;right:0;top:64px;text-align:center;color:var(--teal);
   font-size:17px;font-weight:600;letter-spacing:5px;text-transform:uppercase}
-.h1{position:absolute;left:0;right:0;top:126px;text-align:center;
-  font-size:78px;font-weight:700;letter-spacing:-1.2px;color:#f2f6fa;line-height:1.08}
+.h1{position:absolute;left:0;right:0;top:100px;text-align:center;
+  font-size:54px;font-weight:700;letter-spacing:-1px;color:#f2f6fa;line-height:1.15}
 .h1 .t{color:var(--teal)}
+.sub{position:absolute;left:0;right:0;top:236px;text-align:center;z-index:4;
+  font-size:24px;font-weight:500;color:var(--muted);letter-spacing:.3px}
+
+/* card captions */
+.clabel{position:absolute;top:314px;z-index:6;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:12px;white-space:nowrap;
+  background:var(--panel-2);border:1.5px solid var(--border);border-radius:12px;
+  padding:12px 20px;box-shadow:0 12px 34px rgba(0,0,0,.42)}
+.clabel .ic{width:24px;height:24px;flex:0 0 auto}
+.clabel .tx{font-size:23px;font-weight:600;color:var(--text);letter-spacing:.2px}
+.clabel .fmt{font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px;font-weight:700;
+  letter-spacing:.6px;border-radius:6px;padding:3px 9px}
+.clabel .fmt.f-pdf{color:#46545f;background:#ccd3db;border:1px solid #9aa6b2}
+.clabel .fmt.f-erp{color:var(--teal);background:rgba(45,212,191,.14);border:1px solid rgba(45,212,191,.5)}
 
 /* ===== visual stage ===== */
 /* supplier PDF (paper) */
@@ -99,7 +113,20 @@ body{
 <div class="canvas">
 
   <div class="eyebrow">PO-Verify</div>
-  <div class="h1">PDF in.<br><span class="t">Order confirmed.</span></div>
+  <div class="h1">AI checks every <span class="t">supplier confirmation</span><br>against your <span class="t">ERP purchase order</span></div>
+  <div class="sub">Line by line. In seconds.</div>
+
+  <!-- card captions -->
+  <div class="clabel" style="left:330px">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#9aa6b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2 h7 l5 5 v15 H6 Z"/><path d="M13 2 v5 h5"/><path d="M9 13 h6 M9 17 h6"/></svg>
+    <span class="tx">Supplier confirmation</span><span class="fmt f-pdf">PDF</span>
+  </div>
+  <div class="clabel" style="left:865px">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5 V18 c0 1.55 3.36 2.8 7.5 2.8 s7.5 -1.25 7.5 -2.8 V5.5"/><path d="M4.5 11.75 c0 1.55 3.36 2.8 7.5 2.8 s7.5 -1.25 7.5 -2.8"/></svg>
+    <span class="tx">Purchase order</span><span class="fmt f-erp">ERP</span>
+  </div>
 
   <!-- supplier PDF -->
   <div class="pdf">
