@@ -92,7 +92,15 @@ that took minutes per document into one that took seconds. The remaining share w
 routed to a person with the discrepancy already located, so even the exceptions
 were faster to clear than the old fully-manual process.
 
-Those numbers come from the original client build, not from this rebuild.
+What that means in hours: at 70 confirmations a day and a few minutes of manual
+checking each, the comparison work alone is 4 to 5 hours per day. With 80 %
+verified untouched and the flagged rest taking about two minutes each (the
+discrepancy is already located), the same volume needs roughly 30 minutes of
+human time. That is around 4.5 hours a day, or on the order of 1,000 hours a
+year, for this one document type.
+
+The 80 % figure comes from the original client build, not from this rebuild; the
+volume arithmetic is illustrative.
 
 ## Rebuild note
 
