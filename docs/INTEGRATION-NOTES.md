@@ -50,7 +50,7 @@ Compared SPEC §5/§7/§8/§10 against the implementation, field by field:
 
 Two real bugs were found and fixed in this pass (see §3).
 
-### 1b. Simulated end-to-end (27/27 assertions, live server, faked Claude)
+### 1b. Simulated end-to-end (30/30 assertions, live server, faked Claude)
 
 `scripts/sim-e2e.ts` drives `processConfirmationCore()` in dry-run mode against a
 **live ERP server**, injecting hand-crafted extraction/verification objects that
@@ -176,41 +176,40 @@ guard for the contract.
 
 ---
 
-## 4. Known limitations (not defects — untested surfaces without credentials)
+## 4. Known limitations
 
-- **`claude.ts` is not exercised.** The sim injects a fake `ClaudeImpl`, so the
-  real Anthropic wrapper (request build, `output_config` handling, text-block
-  parsing, `assertLineCoverage`) is validated only at the first live run. The
-  request shape matches SPEC §9, but the live API's acceptance of
-  `output_config.format` + `thinking:{type:"adaptive"}` and the location of the
-  JSON in the response has not been confirmed against the running API in this
-  pass. If the first `dry-run S3` errors on the request or on "no text block",
-  re-check `claude.ts` against current Anthropic API docs (see the `claude-api`
-  skill) before blaming the prompt.
-- **`graph.ts` is not exercised** (no Azure creds). `listUnprocessedMails` /
-  `getPdfAttachment` / `markMail` / `sendEmail` are validated only by the live
-  `send-scenario` + `check-inbox-now` path.
-- **The Trigger.dev task wrapper** (`processOrderConfirmation`) was not run under a
-  real worker; only the extracted `processConfirmationCore` was. The
-  `idempotencyKey: messageId` guard at the Trigger.dev layer (the third
-  idempotency layer, SPEC §7) is therefore untested here — the DB UNIQUE +
-  409-continuation layers ARE tested.
+> **Update 2026-07-14 (live verification):** the three "untested surface" items
+> originally listed here are now closed. `claude.ts` was exercised against the
+> real Anthropic API — all 7 scenarios (S1-S7) pass via `dry-run.ts` with the
+> expected outcome, including the S3 aggregate calculation. `graph.ts` was
+> exercised against the real tenant (`scripts/graph-spike.ts` PASSED: token,
+> inbox list, send, attachment download; `markMail` works once the app has
+> `Mail.ReadWrite`). The Trigger.dev layer ran under a real dev worker: cron
+> poll + API-triggered `po-check-inbox-now` + `process-order-confirmation`
+> completed in ~16s, and a re-polled mail short-circuited as duplicate
+> (all three idempotency layers observed live).
+
 - **Windows file lock on reset.** `data/erp.sqlite` is opened in WAL mode, so
   `npm run reset` must run with the ERP server fully stopped; after stopping the
   server, give the node process a moment to release the file handle or `rmSync`
   can hit `EPERM`.
+- **Field signatures for setup mistakes** (both hit and diagnosed 2026-07-14):
+  `AADSTS7000215` on the token call = the client secret **ID** was pasted
+  instead of the secret **value**; `ErrorAccessDenied` (403) on `markMail` =
+  app has `Mail.Read` but not `Mail.ReadWrite`. Decode the token payload's
+  `roles` claim to verify effective permissions.
 
 ---
 
-## 5. Remaining M0 blockers (SPEC §3 / §14 — do before the first live run)
+## 5. M0 blockers (SPEC §3 / §14) — ALL DONE as of 2026-07-14
 
 | # | Blocker | State |
 |---|---|---|
-| 1 | `ANTHROPIC_API_KEY` valid + funded | Key now present in `.env`; confirm it is live and has credit. |
-| 2 | Azure app: **Application** permission `Mail.ReadWrite` + **admin consent** (app likely has only `Mail.Send`) | Pending. `AZURE_TENANT_ID` / `CLIENT_ID` / `CLIENT_SECRET` still empty in `.env`. |
-| 3 | Shared mailbox `po-inbox@minuth-automation.de` created (M365) + `SUPPLIER_SENDER_USER_ID` (a licensed mailbox for `send-scenario`) | Pending. |
-| 4 | **New** Trigger.dev project: set `TRIGGER_SECRET_KEY` (dev) and replace `project: "proj_REPLACE_ME"` in `trigger.config.ts` | Pending. |
-| 5 | Graph spike (SPEC §3.5): list a manually-sent test mail + save its PDF attachment before trusting the inbox path | Pending. |
+| 1 | `ANTHROPIC_API_KEY` valid + funded | Done — verified live (all 7 scenarios via `dry-run.ts`). |
+| 2 | Azure app: **Application** permission `Mail.ReadWrite` + **admin consent** | Done — token `roles` claim contains `Mail.ReadWrite`; `markMail` PATCH succeeds. |
+| 3 | Shared mailbox `po-inbox@minuth-automation.de` + `SUPPLIER_SENDER_USER_ID` | Done — spike sent + read back a scenario mail. |
+| 4 | New Trigger.dev project (`proj_qunesrutifhxknlrmlqr`) + `TRIGGER_SECRET_KEY` | Done — API-triggered run + cron poll verified under a real dev worker. |
+| 5 | Graph spike (SPEC §3.5) | Done — `scripts/graph-spike.ts` PASSED (kept as a diagnostic tool). |
 
 ---
 
@@ -222,7 +221,7 @@ guard for the contract.
 npm install                       # if node_modules missing
 npm run reset                     # seeds S1..S7 (server stopped)
 npm run erp                       # terminal A — keep running
-npx tsx scripts/sim-e2e.ts        # terminal B — 27/27, faked Claude, no external calls
+npx tsx scripts/sim-e2e.ts        # terminal B — 30/30, faked Claude, no external calls
 ```
 
 **First live single-scenario run (real Anthropic, no Graph):**
