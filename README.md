@@ -81,6 +81,8 @@ diverge. Mail is only a thin notification with a link into that view. The
 auto-confirm mail is off by default (`NOTIFY_ON_CONFIRM`); escalations always
 send a short ping.
 
+![The compare view: PDF left, ERP verdicts right](docs/diagrams/ui-compare-view.png)
+
 ---
 
 ## The 7-step chain
