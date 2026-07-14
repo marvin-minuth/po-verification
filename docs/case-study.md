@@ -92,15 +92,16 @@ that took minutes per document into one that took seconds. The remaining share w
 routed to a person with the discrepancy already located, so even the exceptions
 were faster to clear than the old fully-manual process.
 
-What that means in hours: at 70 confirmations a day and a few minutes of manual
-checking each, the comparison work alone is 4 to 5 hours per day. With 80 %
-verified untouched and the flagged rest taking about two minutes each (the
-discrepancy is already located), the same volume needs roughly 30 minutes of
-human time. That is around 4.5 hours a day, or on the order of 1,000 hours a
-year, for this one document type.
+What that means in hours: a mid-size merchant receiving 25 to 30 confirmations a
+day spends around two hours on the comparison work alone, at a few minutes per
+document. With 80 % verified untouched and the flagged rest taking about two
+minutes each (the discrepancy is already located), the same volume needs about
+15 minutes of human time. That is a full working day won back every week, on
+the order of 400 hours a year, for one document type, at an LLM cost of cents
+per document.
 
 The 80 % figure comes from the original client build, not from this rebuild; the
-volume arithmetic is illustrative.
+volume arithmetic is an illustrative scenario for a merchant of that size.
 
 ## Rebuild note
 
