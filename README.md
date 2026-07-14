@@ -73,6 +73,8 @@ run as its own process with its own web UI.
 
 ## The 7-step chain
 
+![From a supplier PDF to a confirmed order](docs/diagrams/7-step-flow.png)
+
 1. **Order recorded.** Purchasing enters the order in the ERP; it sits in
    `awaiting_confirmation`.
 2. **Confirmation arrives.** The supplier emails an order confirmation PDF to the
@@ -130,6 +132,8 @@ calculation is stored as evidence.
 
 Claude produces the reading. The rules produce the decision. That split is the
 whole design.
+
+![The rules decide. The model never does.](docs/diagrams/decision-logic.png)
 
 ---
 
