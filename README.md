@@ -9,10 +9,13 @@ wrong on a busy afternoon.
 PO-Verify does that check automatically. A confirmation lands in a shared
 mailbox, an automation picks it up, Claude reads the PDF and compares it against
 the open purchase order, and a set of deterministic rules decides the outcome.
-If everything is consistent, the order is auto-confirmed and purchasing gets a
-short summary mail. If anything contradicts the order, it goes to a review queue
-with the PDF and the ERP data side by side, so a human resolves it in seconds
-instead of hunting for the discrepancy.
+Every processed confirmation lands in a central **Verification Center** in the
+ERP, where each entry opens a compare view with the confirmation PDF, the ERP
+order lines, and the AI verdicts side by side — everything checkable in one
+place. If everything is consistent, the order is auto-confirmed. If anything
+contradicts the order, it is flagged for review. Mail is only an attention ping
+("something needs review") with a link into that compare view; it is no longer
+the information carrier.
 
 The interesting part is not the plumbing. It is the matching. ERP item data is
 messy: descriptions are outdated, dimensions live inside free-text fields, and a
@@ -69,6 +72,15 @@ The trigger.dev tasks never touch the SQLite file directly. They talk to the ERP
 over its REST API like any real integration would, which is also why the ERP can
 run as its own process with its own web UI.
 
+The result surfaces in the ERP's **Verification Center** (`/verifications`): one
+row per processed confirmation — received time, supplier, matched PO, match
+method, result badge, and a verdict summary — each opening a compare view (PDF
+left; AI summary and the ERP lines with per-line verdicts right). This is the
+single place a human checks anything, so the summary and review views can't
+diverge. Mail is only a thin notification with a link into that view. The
+auto-confirm mail is off by default (`NOTIFY_ON_CONFIRM`); escalations always
+send a short ping.
+
 ---
 
 ## The 7-step chain
@@ -89,10 +101,15 @@ run as its own process with its own web UI.
    confirmation, recalculating aggregate measures and quoting the evidence for
    each verdict.
 6. **Auto-confirm.** If the deterministic rules find no contradiction, the order
-   flips to `confirmed` and purchasing gets a summary mail.
+   flips to `confirmed` and the confirmation appears in the Verification Center
+   as `auto-confirmed`. No mail is sent by default (opt in with
+   `NOTIFY_ON_CONFIRM=true` for a thin ping).
 7. **Escalate.** Any mismatch, missing line, extra line, or price deviation opens
-   a review-queue item and sends a notification mail with a link to a side-by-side
-   review screen (PDF left, ERP verdicts right, approve or reject).
+   a review-queue item and sends a thin notification mail — the 1-2 sentence
+   rules summary plus a link to the Verification Center compare view
+   (`/verifications/<id>`: PDF left, AI summary and ERP verdicts right, approve
+   or reject inline). The review queue stays as the "needs attention" filter; its
+   items open the same compare view.
 
 ---
 
@@ -206,9 +223,15 @@ npx tsx scripts/graph-spike.ts --send S3   # send the S3 confirmation "as the su
 npx tsx scripts/trigger-check-inbox.ts     # run check-inbox-now, poll until done
 ```
 
-Open the ERP at `http://localhost:3000`, watch the S3 order badge flip to
-`confirmed` live over SSE, and check the confirm mail. Swap `S3` for `S4` to see
-the escalation and the side-by-side review screen instead.
+Open the ERP at `http://localhost:3000`, then open the **Verification Center**
+(`/verifications`) — everything in one place: every processed confirmation with
+its result badge, each row opening the PDF + ERP lines + AI verdicts compare
+view. Watch the S3 order badge flip to `confirmed` live over SSE (the
+verifications list updates live too). Swap `S3` for `S4` to see the escalation:
+a review-queue item, a thin notification mail with a link, and the same compare
+view with the mismatching line flagged and inline approve/reject. Mails are
+notification-only now; the auto-confirm mail is off by default
+(`NOTIFY_ON_CONFIRM`).
 
 End to end over real mail (Graph pickup → Claude extract → PO match → line
 verification → rules → ERP auto-confirm) runs in about 16 to 18 seconds per

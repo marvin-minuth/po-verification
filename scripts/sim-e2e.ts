@@ -121,6 +121,13 @@ async function getOrderHtml(id: number): Promise<string> {
   return res.text();
 }
 
+// Generic SSR page fetch (unauthenticated UI surface).
+async function getHtml(path: string): Promise<string> {
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) throw new Error(`GET ${path} -> ${res.status}`);
+  return res.text();
+}
+
 // ─── minimal SSE listener (no EventSource in Node) ───────────────────────────
 
 interface SseEvent {
@@ -418,20 +425,73 @@ async function main(): Promise<void> {
     `${escEvents.length} escalation events: ${JSON.stringify(d4c.events.map((e) => e.text))}`,
   );
 
-  // Finding 1 (resume-idempotency): the notification mail must be sent at most
-  // once across the first run + the 409-continuation resume. The S4 order was
-  // processed 3× (first run b, duplicate-skip c, continuation-resume d); only
-  // the first run should have triggered a mail intent.
+  // ── (e) Verification Center (list + detail + legacy /review redirect) ───────
+  // The product change: every processed confirmation lands in /verifications and
+  // opens a compare view. Mail is only a ping now. Assert the pages render.
+  console.log("\n[vc] verification center (list, detail, /review redirect)");
+  const vcList = await getHtml("/verifications");
   check(
-    "S4 mail-send attempts across first run + duplicate + resume == 1 (no re-notify)",
+    "verifications list shows the S3 row with an auto_confirmed badge",
+    vcList.includes("PO-2026-0143") && vcList.includes("result-auto_confirmed"),
+    "S3 row/badge not found in /verifications",
+  );
+  check(
+    "verifications list shows the S4 row with an escalated badge",
+    vcList.includes("PO-2026-0144") && vcList.includes("result-escalated"),
+    "S4 row/badge not found in /verifications",
+  );
+
+  const vc3 = await getHtml(`/verifications/${conf3?.id}`);
+  check(
+    "S3 verification detail marks the result auto_confirmed",
+    vc3.includes("auto_confirmed"),
+    "auto_confirmed marker not found in S3 detail",
+  );
+  check(
+    "S3 verification detail renders the aggregate calculation (28.8 lm)",
+    vc3.includes("28.8 lm"),
+    "calculation string not found in S3 detail",
+  );
+
+  const vc4 = await getHtml(`/verifications/${conf4Id}`);
+  check(
+    "S4 verification detail shows the line_mismatch reason",
+    vc4.includes("line_mismatch"),
+    "line_mismatch not found in S4 detail",
+  );
+  check(
+    "S4 verification detail has inline resolve buttons",
+    vc4.includes('data-resolution="approved"') && vc4.includes('data-resolution="rejected"'),
+    "resolve buttons not present in S4 detail",
+  );
+
+  // legacy /review/:id must 302-redirect to the unified verification detail.
+  // Fetch the CURRENT open review id (block (d) delete-then-inserted it).
+  const s4OpenNow = (await openReviews()).find((r) => r.po_number === "PO-2026-0144");
+  check("S4 has a current open review for the redirect test", !!s4OpenNow, "no open S4 review");
+  const redir = await fetch(`${BASE}/review/${s4OpenNow?.id}`, { redirect: "manual" });
+  check("legacy /review/:id returns a 302 redirect", redir.status === 302, `status ${redir.status}`);
+  check(
+    "legacy /review/:id redirects to the S4 verification detail",
+    (redir.headers.get("location") ?? "") === `/verifications/${conf4Id}`,
+    `location ${redir.headers.get("location")}`,
+  );
+
+  // ── mail-intent behaviour (product change: auto-confirm mail OFF by default) ─
+  // Finding 1 (resume-idempotency): the escalation mail is sent at most once
+  // across the first run + the 409-continuation resume. The S4 order was
+  // processed 3× (first run b, duplicate-skip c, continuation-resume d); only
+  // the first run should have triggered a mail intent. Unchanged by this change.
+  check(
+    "S4 escalation mail-send attempts across first run + duplicate + resume == 1 (no re-notify)",
     s4MailIntents === 1,
     `${s4MailIntents}`,
   );
-  // Sanity: the S3 confirm path notifies exactly once too (first run only; the
-  // duplicate re-run short-circuits before step 8).
+  // With NOTIFY_ON_CONFIRM unset, an auto-confirm must NOT trigger any mail
+  // intent — the Verification Center is the carrier, not the mail.
   check(
-    "S3 mail-send attempts across first run + duplicate == 1",
-    s3MailIntents === 1,
+    "S3 auto-confirm triggers NO mail intent (NOTIFY_ON_CONFIRM unset)",
+    s3MailIntents === 0,
     `${s3MailIntents}`,
   );
 

@@ -202,6 +202,26 @@ export interface ReviewItem {
   subject: string | null;
 }
 
+/**
+ * One row per confirmation for the Verification Center list (SSR). Joins the
+ * matched purchase order (if any) and a flag for whether the confirmation still
+ * has an open review item.
+ */
+export interface ConfirmationListRow {
+  id: number;
+  po_id: number | null;
+  po_number: string | null;
+  supplier_name: string | null;
+  from_address: string;
+  subject: string;
+  received_at: string;
+  extracted_po_number: string | null;
+  match_method: MatchMethod | null;
+  overall_result: OverallResult | null;
+  processed_at: string | null;
+  open_reviews: number;
+}
+
 export interface NewPurchaseOrder {
   po_number: string;
   supplier_name: string;
@@ -551,6 +571,25 @@ export function getConfirmation(id: number): Confirmation | undefined {
     | undefined;
 }
 
+/**
+ * All confirmations for the Verification Center list, newest first. Joins the
+ * matched PO number/supplier and counts open reviews per confirmation.
+ */
+export function listConfirmations(): ConfirmationListRow[] {
+  return getDb()
+    .prepare(
+      `SELECT c.id, c.po_id, c.from_address, c.subject, c.received_at,
+              c.extracted_po_number, c.match_method, c.overall_result, c.processed_at,
+              po.po_number AS po_number, po.supplier_name AS supplier_name,
+              (SELECT COUNT(*) FROM review_queue rq
+                 WHERE rq.confirmation_id = c.id AND rq.status = 'open') AS open_reviews
+       FROM confirmations c
+       LEFT JOIN purchase_orders po ON po.id = c.po_id
+       ORDER BY c.id DESC`,
+    )
+    .all() as ConfirmationListRow[];
+}
+
 export function setConfirmationPdfPath(id: number, pdfPath: string): void {
   getDb().prepare(`UPDATE confirmations SET pdf_path = ? WHERE id = ?`).run(pdfPath, id);
 }
@@ -676,6 +715,28 @@ export function getReview(id: number): ReviewItem | undefined {
        WHERE rq.id = ?`,
     )
     .get(id) as ReviewItem | undefined;
+}
+
+/**
+ * The review row for a given confirmation, if any. Idempotency guarantees at
+ * most one row per confirmation_id (delete-then-insert on escalate), so this
+ * returns the single row (open or resolved). Used by the verification detail to
+ * show inline Approve/Reject actions when the row is still open.
+ */
+export function getReviewByConfirmation(confirmationId: number): ReviewItem | undefined {
+  return getDb()
+    .prepare(
+      `SELECT rq.id, rq.confirmation_id, rq.po_id, rq.reason, rq.summary, rq.status,
+              rq.resolution, rq.created_at, rq.resolved_at,
+              po.po_number AS po_number, po.supplier_name AS supplier_name,
+              c.from_address AS from_address, c.subject AS subject
+       FROM review_queue rq
+       LEFT JOIN purchase_orders po ON po.id = rq.po_id
+       LEFT JOIN confirmations c ON c.id = rq.confirmation_id
+       WHERE rq.confirmation_id = ?
+       ORDER BY rq.id DESC LIMIT 1`,
+    )
+    .get(confirmationId) as ReviewItem | undefined;
 }
 
 export function countOpenReviews(): number {

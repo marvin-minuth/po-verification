@@ -4,7 +4,9 @@ Status of the PO-Verification showcase after the integration/verification pass.
 Companion to `docs/SPEC.md` (the authoritative spec). Everything below was
 validated **without any external API calls** — no Anthropic, no Microsoft Graph.
 
-Last verified: 2026-07-14 (second pass: residual resume-idempotency + counter + max_tokens).
+Last verified: 2026-07-14 (third pass: Verification Center product change —
+`/verifications` list + detail, `/review/:id` redirect, thin mails +
+`NOTIFY_ON_CONFIRM`, verifications-list SSE; sim now 39/39).
 
 ---
 
@@ -50,7 +52,7 @@ Compared SPEC §5/§7/§8/§10 against the implementation, field by field:
 
 Two real bugs were found and fixed in this pass (see §3).
 
-### 1b. Simulated end-to-end (30/30 assertions, live server, faked Claude)
+### 1b. Simulated end-to-end (39/39 assertions, live server, faked Claude)
 
 `scripts/sim-e2e.ts` drives `processConfirmationCore()` in dry-run mode against a
 **live ERP server**, injecting hand-crafted extraction/verification objects that
@@ -64,7 +66,8 @@ injected Claude ⇒ zero external calls.
 | **(a) S3 happy path** | core result `auto_confirmed`; order `confirmed`; an `ai` order_event exists; exactly one confirmation with `overall_result=auto_confirmed` and `processed_at` set; order page renders the aggregate calculation (`28.8 lm`) and a `match (notes)` badge; no review item created. |
 | **(b) S4 mismatch** | core result `escalated`, reason `line_mismatch`; order `needs_review`; exactly one open review item with reason `line_mismatch`; **SSE `order.updated(needs_review)` and `review.created` both fired**. |
 | **(c) duplicate (re-run same message id)** | re-run short-circuits (`skipped_duplicate`, same confirmation id); still exactly one confirmation per order; statuses unchanged; **no second review item**. |
-| **(d) 409-continuation** | reset `processed_at` to NULL via the REST PATCH, re-run: processor **resumes** (escalates again, not skipped); still exactly one confirmation and **exactly one open review** (idempotent escalate — Fix 2); **exactly one `Escalated for review` order_event** on the PO (no duplicate timeline row — Fix 3); and the **notification-mail intent count stays 1** across first run + duplicate + resume (no re-notify — Fix 3). Mail intents are observed via the new `onMailIntent` core hook (fires after the transition gate, independent of `sendMails`). |
+| **(d) 409-continuation** | reset `processed_at` to NULL via the REST PATCH, re-run: processor **resumes** (escalates again, not skipped); still exactly one confirmation and **exactly one open review** (idempotent escalate — Fix 2); **exactly one `Escalated for review` order_event** on the PO (no duplicate timeline row — Fix 3); and the **escalation-mail intent count stays 1** across first run + duplicate + resume (no re-notify — Fix 3). Mail intents are observed via the `onMailIntent` core hook (fires after the transition gate, independent of `sendMails`). |
+| **(e) Verification Center** (product change) | `/verifications` list renders both rows with the correct result badges (`result-auto_confirmed`, `result-escalated`); `/verifications/<S3>` shows `auto_confirmed` + the aggregate calculation (`28.8 lm`); `/verifications/<S4>` shows the `line_mismatch` reason + the inline resolve buttons; legacy `/review/<reviewId>` returns a **302** to `/verifications/<confId>`; **escalation mail intent == 1** (unchanged) and **auto-confirm mail intent == 0** with `NOTIFY_ON_CONFIRM` unset. |
 
 Reproduce:
 
@@ -128,6 +131,60 @@ guard for the contract.
     off). No new sampling params were added (`temperature`/`top_p`/`top_k` still
     absent — they 400 on Opus 4.8 / Sonnet 5). The request otherwise matches
     SPEC §9.
+
+### Product change 2026-07-14: Verification Center (mail is a ping, not the carrier)
+
+> **Deliberate product change decided by Marvin.** The summary/escalation mail is
+> no longer the information carrier: a central **Verification Center** in the ERP
+> UI collects every processed confirmation, and each entry opens the compare view
+> (PDF + ERP lines + AI verdicts side by side). Mail is only an attention ping
+> with a link. This **supersedes SPEC §12** (the summary-table / red-row-table
+> mails) and **generalizes SPEC §6's review-only money-shot** into a view for any
+> confirmation. `docs/SPEC.md` and the diagrams are intentionally left unchanged;
+> this catalogue is the source of truth for the deviation.
+
+11. **Verification Center list `GET /verifications` (new UI route).** SSR, reads
+    the DB in-process like the other UI routes (the REST API stays for the
+    trigger tasks). One row per confirmation, newest first: received time,
+    from/supplier, subject, matched PO (linked), match-method chip, result badge
+    (`auto_confirmed` teal / `escalated` red / `unmatched` amber / `pending`
+    muted for `processed_at IS NULL`), verdict summary, open-review indicator.
+    New nav item "Verifications" between Purchase Orders and Review Queue on all
+    pages; the Review-Queue open-counter badge is unchanged. Backed by two new
+    read helpers in `db.ts`: `listConfirmations()` and `getReviewByConfirmation()`.
+12. **Verification detail `GET /verifications/:id` (new UI route) — the single
+    compare view for ANY confirmation.** Left: PDF `<iframe src="/files/:id">`.
+    Right: an AI summary panel (result badge, decision note or escalation
+    reason+summary, extracted PO, match method, processed time, mail metadata)
+    over the ERP lines table with per-line verdict badges + expandable
+    reasoning/evidence/calculation. The unmatched case (`po_id NULL`) renders the
+    extraction result panel + "No matching purchase order found" instead of the
+    ERP table. When an OPEN review exists, the Approve/Reject actions render
+    inline (same `POST /api/review/:id/resolve` via `app.js`). The order-detail
+    and verification-detail line rendering share extracted helpers in `ui.ts`
+    (`splitVerdicts` / `erpItemsTable` / `extrasTable`) so the two views cannot
+    diverge.
+13. **`GET /review/:id` now 302-redirects to `/verifications/:confId`.** The
+    review-only money-shot (SPEC §6.4) is gone; to avoid two diverging compare
+    views the legacy URL resolves the confirmation id from the review row and
+    redirects. The review QUEUE list `/review` stays as the "needs attention"
+    filter, its items now linking straight to `/verifications/:confId`.
+14. **Thin notification mails + `NOTIFY_ON_CONFIRM` (supersedes SPEC §12).**
+    Escalation / unmatched / not-a-confirmation mails keep the informative
+    subject but the body shrinks to the 1-2 sentence rules summary + a prominent
+    link `${ERP_BASE_URL}/verifications/${confirmationId}` ("Review in the
+    verification center") — no verdict/red-row table anymore. The auto-confirm
+    mail is **OFF by default**: new optional env `NOTIFY_ON_CONFIRM` (default
+    false; read via `process.env` directly, the same optional-env pattern as
+    `NOTIFY_SENDER_USER_ID` — `env.ts` unchanged); when `"true"` it sends a thin
+    ping (subject + one line + link). Documented in `.env.example`. The
+    `onMailIntent` core hook now fires zero times for an auto-confirm when
+    `NOTIFY_ON_CONFIRM` is unset (verified by the sim).
+15. **SSE: `confirmation.processed` drives the verifications LIST.** `app.js` now
+    reloads after ~800 ms when a `confirmation.processed` event arrives and the
+    page is the verifications list (`[data-page="verifications-list"]`), the same
+    simple approach the order-detail page already uses. Badge/counter behaviour
+    elsewhere is unchanged; no new SSE event was added.
 
 ---
 

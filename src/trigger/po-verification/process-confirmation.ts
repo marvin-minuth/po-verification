@@ -46,6 +46,13 @@ function notifySender(): string {
 function erpBaseUrl(): string {
   return getEnv("ERP_BASE_URL").replace(/\/+$/, "");
 }
+// Auto-confirm notification mail is OFF by default (the Verification Center is
+// the information carrier now, not the mail). Opt in with NOTIFY_ON_CONFIRM=true.
+// Optional env → read via process.env directly (same pattern as
+// NOTIFY_SENDER_USER_ID; no getEnv/env.ts helper for optional vars).
+function notifyOnConfirm(): boolean {
+  return process.env.NOTIFY_ON_CONFIRM === "true";
+}
 
 const now = (): string => new Date().toISOString();
 
@@ -256,7 +263,7 @@ export async function processConfirmationCore(
     if (transitioned) {
       opts.onMailIntent?.("unmatched");
       if (opts.sendMails) {
-        await sendUnmatchedMail(subject, "not_a_confirmation", summary, reviewId, null);
+        await sendUnmatchedMail(subject, "not_a_confirmation", summary, null, confId);
       }
     }
     if (realMessageId) await markMail(mailbox, realMessageId, "po-verify/processed");
@@ -327,8 +334,8 @@ export async function processConfirmationCore(
           subject,
           "unmatched_po",
           summary,
-          reviewId,
-          extraction.po_number
+          extraction.po_number,
+          confId
         );
       }
     }
@@ -390,12 +397,13 @@ export async function processConfirmationCore(
       decision.note
     );
     overallResult = "auto_confirmed";
-    // Only notify on a genuine transition — a 409-continuation resume (SPEC
-    // §8.4) re-enters here with transitioned:false and must not re-send mail.
-    if (confirmRes.transitioned) {
+    // Auto-confirm mail is OFF by default (NOTIFY_ON_CONFIRM). Only notify on a
+    // genuine transition — a 409-continuation resume (SPEC §8.4) re-enters here
+    // with transitioned:false and must not re-send mail.
+    if (confirmRes.transitioned && notifyOnConfirm()) {
       opts.onMailIntent?.("confirm");
       if (opts.sendMails) {
-        await sendConfirmMail(orderDetail, verification, orderDetail.order.id);
+        await sendConfirmMail(orderDetail, verification, orderDetail.order.id, confId);
       }
     }
   } else {
@@ -415,8 +423,7 @@ export async function processConfirmationCore(
           orderDetail.order.po_number,
           decision.reason,
           decision.summary,
-          verification,
-          reviewId
+          confId
         );
       }
     }
@@ -471,21 +478,6 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function verdictLabel(verdict: string): string {
-  switch (verdict) {
-    case "match":
-      return "✓ match";
-    case "match_with_notes":
-      return "✓ notes";
-    case "mismatch":
-      return "✗ mismatch";
-    case "missing_in_confirmation":
-      return "— missing";
-    default:
-      return verdict;
-  }
-}
-
 function shell(title: string, inner: string): string {
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f5f7;font-family:Segoe UI,Arial,sans-serif;color:#1f2933;">
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e4e7eb;border-radius:8px;overflow:hidden;">
@@ -503,10 +495,14 @@ function reviewButton(url: string, label: string): string {
   )}</a></p>`;
 }
 
+// Thin auto-confirm notification (off by default, NOTIFY_ON_CONFIRM). Subject +
+// one line + a link into the Verification Center. The full verdict breakdown
+// lives in the ERP, not the mail.
 async function sendConfirmMail(
   orderDetail: OrderDetail,
   verification: VerificationResult,
-  orderId: number
+  orderId: number,
+  confirmationId: number
 ): Promise<void> {
   const po = orderDetail.order.po_number;
   const nMatch = verification.line_verdicts.filter(
@@ -514,31 +510,7 @@ async function sendConfirmMail(
   ).length;
   const nTotal = verification.line_verdicts.length;
   const subject = `✔ ${po} auto-confirmed (${nMatch}/${nTotal} lines verified)`;
-
-  const rows = verification.line_verdicts
-    .map(
-      (v) =>
-        `<tr>
-          <td style="padding:6px 10px;border-bottom:1px solid #eef1f4;">${v.erp_line_no}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #eef1f4;">${escapeHtml(
-            verdictLabel(v.verdict)
-          )}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #eef1f4;color:#52606d;">${escapeHtml(
-            v.calculation ?? v.reasoning
-          )}</td>
-        </tr>`
-    )
-    .join("");
-
-  const table = `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">
-    <thead><tr style="text-align:left;color:#7b8794;">
-      <th style="padding:6px 10px;border-bottom:2px solid #e4e7eb;">Line</th>
-      <th style="padding:6px 10px;border-bottom:2px solid #e4e7eb;">Verdict</th>
-      <th style="padding:6px 10px;border-bottom:2px solid #e4e7eb;">Note / calculation</th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
-
-  const link = `${erpBaseUrl()}/orders/${orderId}`;
-  const footer = `<p style="margin:18px 0 0;font-size:12px;color:#7b8794;">Verified automatically by PO-Verify · <a href="${link}" style="color:${TEAL};">Open order in ERP</a></p>`;
+  const link = `${erpBaseUrl()}/verifications/${confirmationId}`;
 
   await sendEmail({
     fromUserId: notifySender(),
@@ -546,46 +518,25 @@ async function sendConfirmMail(
     subject,
     bodyHtml: shell(
       `${po} auto-confirmed`,
-      `<p style="margin:0;color:#52606d;">All ordered lines verified against the supplier confirmation.</p>${table}${footer}`
+      `<p style="margin:0;color:#52606d;">All ${nMatch}/${nTotal} ordered lines were verified against the supplier confirmation. No action needed.</p>${reviewButton(
+        link,
+        "Open in the verification center"
+      )}`
     ),
   });
 }
 
+// Thin escalation notification: informative subject + the 1-2 sentence rules
+// summary + a prominent link into the Verification Center. No verdict table —
+// the side-by-side compare view carries the detail now.
 async function sendEscalationMail(
   po: string,
   reason: EscalationReason,
   summary: string,
-  verification: VerificationResult,
-  reviewId: number
+  confirmationId: number
 ): Promise<void> {
   const subject = `⚠ ${po} needs review — ${REASON_LABELS[reason]}`;
-
-  const problems = verification.line_verdicts.filter(
-    (v) => v.verdict === "mismatch" || v.verdict === "missing_in_confirmation"
-  );
-  const problemRows = problems
-    .map(
-      (v) =>
-        `<tr>
-          <td style="padding:6px 10px;border-bottom:1px solid #f6d7d7;color:#b91c1c;">Line ${
-            v.erp_line_no
-          }</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #f6d7d7;color:#b91c1c;">${escapeHtml(
-            verdictLabel(v.verdict)
-          )}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #f6d7d7;color:#7f1d1d;">${escapeHtml(
-            v.evidence ?? v.reasoning
-          )}</td>
-        </tr>`
-    )
-    .join("");
-
-  const problemTable = problemRows
-    ? `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:#fef2f2;border-radius:6px;">
-        <tbody>${problemRows}</tbody></table>`
-    : "";
-
-  const link = `${erpBaseUrl()}/review/${reviewId}`;
+  const link = `${erpBaseUrl()}/verifications/${confirmationId}`;
 
   await sendEmail({
     fromUserId: notifySender(),
@@ -593,22 +544,24 @@ async function sendEscalationMail(
     subject,
     bodyHtml: shell(
       `${po} needs review`,
-      `<p style="margin:0 0 4px;font-weight:600;color:#b91c1c;">${escapeHtml(
+      `<p style="margin:0;font-weight:600;color:#b91c1c;">${escapeHtml(
         summary
-      )}</p>${problemTable}${reviewButton(link, "Review now →")}`
+      )}</p>${reviewButton(link, "Review in the verification center")}`
     ),
   });
 }
 
+// Thin unmatched / not-a-confirmation notification: same pattern — summary +
+// one meta line + a link into the Verification Center.
 async function sendUnmatchedMail(
   mailSubject: string,
   reason: EscalationReason,
   summary: string,
-  reviewId: number,
-  extractedPo: string | null
+  extractedPo: string | null,
+  confirmationId: number
 ): Promise<void> {
   const subject = `⚠ Unmatched confirmation — ${REASON_LABELS[reason]}`;
-  const link = `${erpBaseUrl()}/review/${reviewId}`;
+  const link = `${erpBaseUrl()}/verifications/${confirmationId}`;
   const meta = `<p style="margin:8px 0 0;font-size:13px;color:#52606d;">Original subject: ${escapeHtml(
     mailSubject
   )}${
@@ -625,7 +578,7 @@ async function sendUnmatchedMail(
       "Confirmation needs manual matching",
       `<p style="margin:0;font-weight:600;color:#b91c1c;">${escapeHtml(
         summary
-      )}</p>${meta}${reviewButton(link, "Review now →")}`
+      )}</p>${meta}${reviewButton(link, "Review in the verification center")}`
     ),
   });
 }

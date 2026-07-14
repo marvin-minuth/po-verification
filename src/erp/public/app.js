@@ -36,7 +36,15 @@
     });
 
     es.addEventListener("confirmation.processed", function () {
-      // Kept for observability; badge changes ride on order.updated.
+      // On the Verification Center list page a freshly processed confirmation
+      // changes a row's result badge/verdict summary, so reload after a beat
+      // (same simple, robust approach the order detail page uses). Elsewhere
+      // this is a no-op; badge changes ride on order.updated.
+      if (document.querySelector('[data-page="verifications-list"]')) {
+        setTimeout(function () {
+          location.reload();
+        }, 800);
+      }
     });
   } catch (e) {
     /* EventSource unsupported — UI still works, just not live. */

@@ -450,11 +450,135 @@ h2 {
   color: var(--amber);
 }
 
+/* ---- Verification Center ---- */
+.vc-sub {
+  margin: -8px 0 16px;
+  font-size: 13px;
+}
+.grid.verifications tbody tr {
+  cursor: pointer;
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Overall-result badges (reuse the badge shape, colour by result) */
+.result-auto_confirmed {
+  background: rgba(45, 212, 191, 0.16);
+  color: var(--teal);
+}
+.result-escalated {
+  background: rgba(248, 113, 113, 0.16);
+  color: var(--red);
+}
+.result-unmatched {
+  background: rgba(251, 191, 36, 0.16);
+  color: var(--amber);
+}
+.result-pending {
+  background: #33414f;
+  color: #c3cfda;
+}
+
+/* Match-method chip (neutral, distinct from the red reason chip) */
+.mchip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.mchip-po_number {
+  color: var(--teal);
+  border-color: rgba(45, 212, 191, 0.4);
+}
+.mchip-llm_fallback {
+  color: var(--amber);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+.mchip-unmatched {
+  color: var(--red);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+/* Open-review indicator on a list row */
+.open-flag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background: rgba(248, 113, 113, 0.16);
+  color: var(--red);
+}
+
+/* AI summary panel on the verification detail (money-shot right column) */
+.ai-summary {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.ai-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ai-po {
+  font-weight: 600;
+}
+.decision-line {
+  margin-top: 10px;
+}
+.decision-note {
+  margin: 10px 0 0;
+  color: var(--teal);
+  font-weight: 600;
+}
+.ai-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  margin: 14px 0 0;
+}
+.ai-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ai-meta dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+.ai-meta dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+/* Horizontal scroll guard for the wide ERP lines table inside the half-width
+   verdicts column. */
+.table-scroll {
+  overflow-x: auto;
+}
+
 @media (max-width: 820px) {
   .rd-grid {
     grid-template-columns: 1fr;
   }
   .rd-pdf iframe {
     height: 60vh;
+  }
+  .ai-meta {
+    grid-template-columns: 1fr;
   }
 }
