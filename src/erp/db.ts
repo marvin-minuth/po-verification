@@ -412,52 +412,109 @@ export function setOrderStatus(id: number, status: OrderStatus): void {
     .run(status, nowExpr(), id);
 }
 
-/** Set status confirmed + log an order_event. */
-export function confirmOrder(orderId: number, note: string, actor = "ai"): void {
+export interface ConfirmOrderResult {
+  /**
+   * True when THIS call actually performed the status transition for the first
+   * time; false when the order was already in the target state (a 409-
+   * continuation / Trigger.dev retry re-executing step 8, SPEC §8.4). Callers
+   * use it to suppress a duplicate notification mail.
+   */
+  transitioned: boolean;
+}
+
+export interface EscalateResult {
+  reviewId: number;
+  /** See ConfirmOrderResult.transitioned. */
+  transitioned: boolean;
+}
+
+/**
+ * Set status confirmed + log an order_event.
+ *
+ * Transition-aware (SPEC §8.4 resume-idempotency): if the order is already in
+ * the target `confirmed` status, a prior run's step 8 already produced this
+ * transition. We then skip the duplicate order_event insert and report
+ * `transitioned:false` so the caller suppresses the (already-sent) mail.
+ */
+export function confirmOrder(orderId: number, note: string, actor = "ai"): ConfirmOrderResult {
+  const current = getOrder(orderId);
+  const transitioned = current?.status !== "confirmed";
   const tx = getDb().transaction(() => {
     setOrderStatus(orderId, "confirmed");
-    insertOrderEvent(orderId, actor, note);
+    if (transitioned) insertOrderEvent(orderId, actor, note);
   });
   tx();
+  return { transitioned };
 }
 
 /**
  * Set status needs_review, create a review_queue entry and log an order_event.
- * Returns the new review id.
+ * Returns the new review id + whether this call actually transitioned.
+ *
+ * Idempotent per confirmation (SPEC §8.4): if a review row for this
+ * confirmation already exists (a 409-continuation / retry re-executing step 8),
+ * the prior review row is replaced (delete-then-insert, keeps exactly one open
+ * item) but the order_event is NOT inserted again and `transitioned:false` is
+ * reported so the caller suppresses the duplicate escalation mail.
  */
 export function escalateOrder(
   orderId: number,
   confirmationId: number,
   reason: ReviewReason,
   summary: string,
-): number {
+): EscalateResult {
+  const prior = getDb()
+    .prepare(`SELECT id FROM review_queue WHERE confirmation_id = ?`)
+    .get(confirmationId) as { id: number } | undefined;
+  const transitioned = !prior;
   let reviewId = 0;
   const tx = getDb().transaction(() => {
     setOrderStatus(orderId, "needs_review");
+    getDb()
+      .prepare(`DELETE FROM review_queue WHERE confirmation_id = ?`)
+      .run(confirmationId);
     const info = getDb()
       .prepare(
         `INSERT INTO review_queue (confirmation_id, po_id, reason, summary) VALUES (?, ?, ?, ?)`,
       )
       .run(confirmationId, orderId, reason, summary);
     reviewId = Number(info.lastInsertRowid);
-    insertOrderEvent(orderId, "ai", `Escalated for review (${reason}): ${summary}`);
+    // Only log the timeline event on the first transition — a resume must not
+    // append a second identical "Escalated for review" order_event.
+    if (transitioned) {
+      insertOrderEvent(orderId, "ai", `Escalated for review (${reason}): ${summary}`);
+    }
   });
   tx();
-  return reviewId;
+  return { reviewId, transitioned };
 }
 
-/** Escalation without a matched PO (po_id NULL). Returns the review id. */
+/** Escalation without a matched PO (po_id NULL). Returns review id + transitioned. */
 export function escalateUnmatched(
   confirmationId: number,
   reason: ReviewReason,
   summary: string,
-): number {
-  const info = getDb()
-    .prepare(
-      `INSERT INTO review_queue (confirmation_id, po_id, reason, summary) VALUES (?, NULL, ?, ?)`,
-    )
-    .run(confirmationId, reason, summary);
-  return Number(info.lastInsertRowid);
+): EscalateResult {
+  const prior = getDb()
+    .prepare(`SELECT id FROM review_queue WHERE confirmation_id = ?`)
+    .get(confirmationId) as { id: number } | undefined;
+  const transitioned = !prior;
+  let reviewId = 0;
+  const tx = getDb().transaction(() => {
+    // Idempotent per confirmation (see escalateOrder): a retry / 409-continuation
+    // must not leave two open review rows for the same confirmation.
+    getDb()
+      .prepare(`DELETE FROM review_queue WHERE confirmation_id = ?`)
+      .run(confirmationId);
+    const info = getDb()
+      .prepare(
+        `INSERT INTO review_queue (confirmation_id, po_id, reason, summary) VALUES (?, NULL, ?, ?)`,
+      )
+      .run(confirmationId, reason, summary);
+    reviewId = Number(info.lastInsertRowid);
+  });
+  tx();
+  return { reviewId, transitioned };
 }
 
 // ---------------------------------------------------------------------------

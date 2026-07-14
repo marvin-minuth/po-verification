@@ -7,6 +7,7 @@ import {
   emitConfirmationProcessed,
   emitOrderUpdated,
   emitReviewCreated,
+  emitReviewResolved,
 } from "../events.js";
 
 // ---------------------------------------------------------------------------
@@ -131,9 +132,11 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     const order = db.getOrder(id);
     if (!order) return reply.code(404).send({ error: "not_found" });
 
-    db.confirmOrder(id, parsed.data.note, "ai");
+    const { transitioned } = db.confirmOrder(id, parsed.data.note, "ai");
     emitOrderUpdated(id, "confirmed");
-    return { ok: true };
+    // `transitioned` is additive (existing `ok` field unchanged). The processor
+    // uses it to skip re-sending the confirm mail on a 409-continuation resume.
+    return { ok: true, transitioned };
   });
 
   // POST /api/orders/:id/escalate
@@ -145,7 +148,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     const order = db.getOrder(id);
     if (!order) return reply.code(404).send({ error: "not_found" });
 
-    const reviewId = db.escalateOrder(
+    const { reviewId, transitioned } = db.escalateOrder(
       id,
       parsed.data.confirmationId,
       parsed.data.reason,
@@ -153,7 +156,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     );
     emitOrderUpdated(id, "needs_review");
     emitReviewCreated(reviewId);
-    return { ok: true, reviewId };
+    return { ok: true, reviewId, transitioned };
   });
 
   // POST /api/confirmations
@@ -233,9 +236,13 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     const conf = db.getConfirmation(id);
     if (!conf) return reply.code(404).send({ error: "not_found" });
 
-    const reviewId = db.escalateUnmatched(id, parsed.data.reason, parsed.data.summary);
+    const { reviewId, transitioned } = db.escalateUnmatched(
+      id,
+      parsed.data.reason,
+      parsed.data.summary,
+    );
     emitReviewCreated(reviewId);
-    return { ok: true, reviewId };
+    return { ok: true, reviewId, transitioned };
   });
 
   // GET /api/review-queue?status=open
@@ -258,6 +265,9 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
     if (result.poId != null) {
       emitOrderUpdated(result.poId, result.orderConfirmed ? "confirmed" : "needs_review");
     }
+    // Decrement the nav "Review Queue" open-counter in the UI (SPEC §6): the
+    // counter bumped up on review.created, so a resolve must emit its inverse.
+    emitReviewResolved(id);
     return { ok: true };
   });
 }

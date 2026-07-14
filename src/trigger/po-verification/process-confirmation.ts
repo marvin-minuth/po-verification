@@ -84,6 +84,12 @@ export interface ClaudeImpl {
 export interface CoreOptions {
   sendMails: boolean;
   claude?: ClaudeImpl;
+  // Observability hook, fired once at each point where a notification mail is
+  // (or would be) sent — AFTER the transition-idempotency gate, but INDEPENDENT
+  // of sendMails. Lets the offline sim assert that a 409-continuation resume
+  // (SPEC §8.4) does not re-send mail: the count stays 1 across first run +
+  // resume. Not used on real runs.
+  onMailIntent?: (kind: "confirm" | "escalate" | "unmatched") => void;
 }
 
 export interface CoreResult {
@@ -152,7 +158,11 @@ export async function processConfirmationCore(
   const isDry = "dryRun" in input;
   const erp = createErpClient();
   const ai: ClaudeImpl = opts.claude ?? claude;
-  const mailbox = systemMailbox();
+  // The Graph mailbox is only needed on real (non-dry) runs. Reading it eagerly
+  // would throw ("PO_MAILBOX is not set") in dry-run/offline mode, where Graph
+  // credentials are intentionally absent. Set it lazily in the non-dry branch;
+  // every later use is guarded by realMessageId (non-null only when non-dry).
+  let mailbox = "";
 
   // ── Step 1: obtain PDF + mail metadata ─────────────────────────────────────
   let pdfBase64: string;
@@ -172,6 +182,7 @@ export async function processConfirmationCore(
       input.dryRun.graphMessageId ??
       `dryrun-${input.dryRun.scenarioId}-${Date.now()}`;
   } else {
+    mailbox = systemMailbox();
     console.log(`Step 1: fetching PDF + metadata for message ${input.messageId}`);
     const pdf = await getPdfAttachment(mailbox, input.messageId);
     const meta = await getMailMetadata(mailbox, input.messageId);
@@ -237,13 +248,16 @@ export async function processConfirmationCore(
       processedAt: now(),
     });
     const summary = "The attached document is not a supplier order confirmation.";
-    const { reviewId } = await erp.escalateUnmatched(
+    const { reviewId, transitioned } = await erp.escalateUnmatched(
       confId,
       "not_a_confirmation",
       summary
     );
-    if (opts.sendMails) {
-      await sendUnmatchedMail(subject, "not_a_confirmation", summary, reviewId, null);
+    if (transitioned) {
+      opts.onMailIntent?.("unmatched");
+      if (opts.sendMails) {
+        await sendUnmatchedMail(subject, "not_a_confirmation", summary, reviewId, null);
+      }
     }
     if (realMessageId) await markMail(mailbox, realMessageId, "po-verify/processed");
     return {
@@ -301,19 +315,22 @@ export async function processConfirmationCore(
     const summary = `No open purchase order matches this confirmation (extracted PO: ${
       extraction.po_number ?? "none"
     }).`;
-    const { reviewId } = await erp.escalateUnmatched(
+    const { reviewId, transitioned } = await erp.escalateUnmatched(
       confId,
       "unmatched_po",
       summary
     );
-    if (opts.sendMails) {
-      await sendUnmatchedMail(
-        subject,
-        "unmatched_po",
-        summary,
-        reviewId,
-        extraction.po_number
-      );
+    if (transitioned) {
+      opts.onMailIntent?.("unmatched");
+      if (opts.sendMails) {
+        await sendUnmatchedMail(
+          subject,
+          "unmatched_po",
+          summary,
+          reviewId,
+          extraction.po_number
+        );
+      }
     }
     if (realMessageId) await markMail(mailbox, realMessageId, "po-verify/processed");
     return {
@@ -367,10 +384,19 @@ export async function processConfirmationCore(
 
   if (decision.action === "confirm") {
     console.log("Step 8: auto-confirming");
-    await erp.confirmOrder(orderDetail.order.id, confId, decision.note);
+    const confirmRes = await erp.confirmOrder(
+      orderDetail.order.id,
+      confId,
+      decision.note
+    );
     overallResult = "auto_confirmed";
-    if (opts.sendMails) {
-      await sendConfirmMail(orderDetail, verification, orderDetail.order.id);
+    // Only notify on a genuine transition — a 409-continuation resume (SPEC
+    // §8.4) re-enters here with transitioned:false and must not re-send mail.
+    if (confirmRes.transitioned) {
+      opts.onMailIntent?.("confirm");
+      if (opts.sendMails) {
+        await sendConfirmMail(orderDetail, verification, orderDetail.order.id);
+      }
     }
   } else {
     console.log(`Step 8: escalating (${decision.reason})`);
@@ -382,14 +408,17 @@ export async function processConfirmationCore(
     );
     reviewId = res.reviewId;
     overallResult = "escalated";
-    if (opts.sendMails) {
-      await sendEscalationMail(
-        orderDetail.order.po_number,
-        decision.reason,
-        decision.summary,
-        verification,
-        reviewId
-      );
+    if (res.transitioned) {
+      opts.onMailIntent?.("escalate");
+      if (opts.sendMails) {
+        await sendEscalationMail(
+          orderDetail.order.po_number,
+          decision.reason,
+          decision.summary,
+          verification,
+          reviewId
+        );
+      }
     }
   }
 

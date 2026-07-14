@@ -11,6 +11,8 @@ import type { ServerResponse } from "node:http";
  *   order.updated          { poId, status }
  *   review.created         { reviewId }
  *   confirmation.processed { confirmationId, poId, result }
+ *   review.resolved        { reviewId }   (deviation, see INTEGRATION-NOTES §2:
+ *                                          decrements the nav open-counter)
  */
 
 const clients = new Set<ServerResponse>();
@@ -44,6 +46,10 @@ export function emitOrderUpdated(poId: number, status: string): void {
 
 export function emitReviewCreated(reviewId: number): void {
   broadcast("review.created", { reviewId });
+}
+
+export function emitReviewResolved(reviewId: number): void {
+  broadcast("review.resolved", { reviewId });
 }
 
 export function emitConfirmationProcessed(

@@ -31,6 +31,10 @@
       bumpReviewCounter(1);
     });
 
+    es.addEventListener("review.resolved", function () {
+      bumpReviewCounter(-1);
+    });
+
     es.addEventListener("confirmation.processed", function () {
       // Kept for observability; badge changes ride on order.updated.
     });
@@ -60,7 +64,8 @@
   function bumpReviewCounter(delta) {
     var c = document.getElementById("review-counter");
     if (!c) return;
-    var n = (parseInt(c.textContent, 10) || 0) + delta;
+    // Floor at 0 so a resolve (delta -1) never renders a negative counter.
+    var n = Math.max(0, (parseInt(c.textContent, 10) || 0) + delta);
     c.textContent = String(n);
     c.classList.toggle("hidden", n <= 0);
   }

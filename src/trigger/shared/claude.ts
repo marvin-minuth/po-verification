@@ -2,7 +2,10 @@
 //
 // Model shape per SPEC §9 and the claude-api skill:
 // - POST api.anthropic.com/v1/messages, headers x-api-key + anthropic-version 2023-06-01
-// - model from env CLAUDE_MODEL (default "claude-opus-4-8"), max_tokens 8000
+// - model from env CLAUDE_MODEL (default "claude-opus-4-8"), max_tokens 16000
+//   (SPEC §9 says 8000; raised because `thinking` tokens count against
+//    max_tokens and the verification call can otherwise hit stop_reason
+//    "max_tokens" → throw → dead take. See INTEGRATION-NOTES §2.)
 // - thinking: { type: "adaptive" }  (NO temperature/top_p/top_k — they 400 on Opus 4.8)
 // - PDF as a document block (base64, no line breaks) BEFORE the text block
 // - output_config.format = json_schema; first text block is parsed + Zod-validated
@@ -60,7 +63,10 @@ export async function callClaude<T>(opts: {
 
   const body = {
     model,
-    max_tokens: 8000,
+    // 16000, not SPEC §9's 8000: `thinking:{type:"adaptive"}` tokens count
+    // against max_tokens, so 8000 can truncate Call 2 (verification) →
+    // stop_reason "max_tokens" → throw. See INTEGRATION-NOTES §2.
+    max_tokens: 16000,
     thinking: { type: "adaptive" },
     system: opts.system,
     messages: [{ role: "user", content }],

@@ -38,18 +38,18 @@ export interface ErpClient {
     orderId: number,
     confirmationId: number,
     note: string
-  ): Promise<void>;
+  ): Promise<{ transitioned: boolean }>;
   escalateOrder(
     orderId: number,
     confirmationId: number,
     reason: EscalationReason,
     summary: string
-  ): Promise<{ reviewId: number }>;
+  ): Promise<{ reviewId: number; transitioned: boolean }>;
   escalateUnmatched(
     confirmationId: number,
     reason: EscalationReason,
     summary: string
-  ): Promise<{ reviewId: number }>;
+  ): Promise<{ reviewId: number; transitioned: boolean }>;
 }
 
 export function createErpClient(): ErpClient {
@@ -142,28 +142,30 @@ export function createErpClient(): ErpClient {
     },
 
     async confirmOrder(orderId, confirmationId, note) {
-      await req<{ ok: boolean }>("POST", `/api/orders/${orderId}/confirm`, {
-        confirmationId,
-        note,
-      });
+      const data = await req<{ ok: boolean; transitioned: boolean }>(
+        "POST",
+        `/api/orders/${orderId}/confirm`,
+        { confirmationId, note }
+      );
+      return { transitioned: data.transitioned };
     },
 
     async escalateOrder(orderId, confirmationId, reason, summary) {
-      const data = await req<{ ok: boolean; reviewId: number }>(
+      const data = await req<{ ok: boolean; reviewId: number; transitioned: boolean }>(
         "POST",
         `/api/orders/${orderId}/escalate`,
         { confirmationId, reason, summary }
       );
-      return { reviewId: data.reviewId };
+      return { reviewId: data.reviewId, transitioned: data.transitioned };
     },
 
     async escalateUnmatched(confirmationId, reason, summary) {
-      const data = await req<{ ok: boolean; reviewId: number }>(
+      const data = await req<{ ok: boolean; reviewId: number; transitioned: boolean }>(
         "POST",
         `/api/confirmations/${confirmationId}/escalate-unmatched`,
         { reason, summary }
       );
-      return { reviewId: data.reviewId };
+      return { reviewId: data.reviewId, transitioned: data.transitioned };
     },
   };
 }
