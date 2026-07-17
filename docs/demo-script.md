@@ -4,7 +4,7 @@ Supersedes SPEC §13.3. Updated 2026-07-14 for the Verification Center product
 change: the story ends in the compare view, not in a mailbox. Auto-confirm sends
 no mail (default); escalation sends a thin ping with a link.
 
-Target: Upwork portfolio asset 6 + LinkedIn build-in-public clip. Screen recording
+Target: portfolio asset. Screen recording
 with voiceover (EN). Keep the pace brisk; the processing gap (~16-18 s per
 document) is covered by the trigger.dev live logs.
 
@@ -138,5 +138,4 @@ escalated/resolved) → brief cut to trigger.dev dashboard runs list.
 
 - `npm run reset`, mark mailbox mails read.
 - Export ~1080p MP4; target length 3:00-3:30.
-- Upload as asset 6 of Upwork portfolio entry 1; clip Scene 4 (the 28.8 lm
-  moment) separately for LinkedIn.
+- Clip Scene 4 (the 28.8 lm moment) separately as a short.
